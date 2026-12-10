@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Карточки">
+<meta name="theme-color" content="#2d47d6">
+<title>Карточки слов</title>
+<meta name="claude:search" content="Тренажёр английских слов в стиле Quizlet и Anki. Карточки со свайпом вправо и влево, интервальные повторения, режим заучивания с выбором ответа и письмом, тест и игра на подбор пар. Можно вставить свой список слов с переводом. Синяя шапка, белые карточки, крупный шрифт, удобно на телефоне.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: дружелюбный учебный инструмент, ощущается как приложение на iPhone
+   IDEA: колода бумажных карточек, которые смахивают в стороны
+   PICTURE: большая карточка сверху, под ней стопка
+   COLOUR and TYPE: кобальт, белые карточки, коралл = «не знаю», зелёный = «знаю»; Onest
+   LAYOUT: одна колонка до 560px, синяя шапка во всю ширину */
+:root{color-scheme:light dark;--bg:light-dark(#eef0f7,#0d1120);--card:light-dark(#fff,#1a2034);--ink:light-dark(#151b30,#eef1fb);--mut:light-dark(#5e6682,#9ba4c0);--line:light-dark(#dce0ee,#2b3252);--blue:light-dark(#2d47d6,#6a80ff);--blue2:light-dark(#e3e8ff,#232c58);--no:light-dark(#e2502f,#ff7a5c);--ok:light-dark(#12945a,#3fcf8a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Onest,system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:light-dark(#2d47d6,#1f2f8f);color:#fff;padding:calc(14px + env(safe-area-inset-top)) max(5vw,16px,env(safe-area-inset-right)) 20px max(5vw,16px,env(safe-area-inset-left))}
+.top .in{max-width:560px;margin:auto;display:flex;align-items:center;gap:12px}
+.top h1{margin:0;font-size:26px;line-height:1.1}
+.top small{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:3px}
+</style>
+<header class="top"><div class="in">
+<svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true"><rect x="7" y="8" width="22" height="27" rx="4" fill="#fff" opacity=".45" transform="rotate(-10 18 21)"/><rect x="12" y="6" width="22" height="27" rx="4" fill="#fff"/><path d="M18 17h10M18 22h7" stroke="#2d47d6" stroke-width="2.4" stroke-linecap="round"/></svg>
+<h1>Карточки<small id="sub">Английские слова</small></h1>
+</div></header>
+
+<style>
+main{max-width:560px;margin:0 auto;padding:16px max(4vw,14px) calc(48px + env(safe-area-inset-bottom))}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:14px}
+.chip{flex:none;min-height:42px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:15px}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.big{font-size:48px;font-weight:800;line-height:1}
+.bar{height:8px;border-radius:9px;background:var(--line);overflow:hidden;display:flex}
+.bar i{display:block;height:100%;transition:width .3s}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:14px}
+.stats div{background:var(--bg);border-radius:12px;padding:10px 4px;text-align:center}
+.stats b{display:block;font-size:22px;line-height:1.2}.stats span{font-size:13px;color:var(--mut)}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;margin:14px 0}
+.seg button{min-height:42px;border:0;background:none;border-radius:10px;font-size:14px}
+.seg .on{background:var(--blue);color:#fff;font-weight:600}
+.modes{display:grid;gap:10px}
+.mode{display:flex;align-items:center;gap:14px;text-align:left;width:100%;min-height:74px;padding:14px 16px;background:var(--card);border:1px solid var(--line);border-radius:16px}
+.mode svg{flex:none;width:40px;height:40px}
+.mode b{display:block;font-size:17px}.mode span{display:block;font-size:14px;color:var(--mut);line-height:1.35}
+.mode em{margin-left:auto;flex:none;font-style:normal;background:var(--no);color:#fff;border-radius:99px;padding:2px 10px;font-size:14px;font-weight:600}
+.btn{min-height:50px;padding:0 20px;border-radius:14px;border:0;background:var(--blue);color:#fff;font-weight:600;font-size:16px}
+.btn.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.btn.wide{width:100%}
+.link{background:none;border:0;color:var(--blue);min-height:44px;padding:0;font-size:15px}
+.mut{color:var(--mut);font-size:14px}
+.foot{margin-top:22px;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;justify-content:space-between}
+.bk{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.bk .link{font-size:17px}.bk .ct{margin-left:auto;color:var(--mut);font-size:15px;font-variant-numeric:tabular-nums}
+.row2{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}.row2>*{flex:1 1 160px}
+h2{font-size:32px;line-height:1.1;margin:8px 0 6px}
+</style>
+<style>
+.stage{position:relative;height:min(58vh,430px);margin:14px 0 18px}
+.under{position:absolute;inset:14px 16px -10px;background:var(--card);border:1px solid var(--line);border-radius:24px;opacity:.55}
+.fc{position:absolute;inset:0;touch-action:none;user-select:none;-webkit-user-select:none;transition:transform .25s ease}
+.fi{position:absolute;inset:0;transition:transform .45s;transform-style:preserve-3d}
+.fc.fl .fi{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:var(--card);border:1px solid var(--line);border-radius:24px;box-shadow:0 18px 34px -18px rgba(20,30,90,.45);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px 22px;text-align:center}
+.face.back{transform:rotateY(180deg)}
+.face .w{font-size:clamp(30px,9vw,44px);font-weight:800;line-height:1.1;overflow-wrap:anywhere}
+.face .ex{margin-top:16px;color:var(--mut);font-size:16px;font-style:italic;max-width:32ch}
+.face .hint{position:absolute;bottom:16px;left:0;right:0;font-size:13px;color:var(--mut)}
+.stamp{position:absolute;top:24px;z-index:3;padding:4px 12px;border:3px solid;border-radius:10px;font-weight:800;font-size:20px;opacity:0;pointer-events:none;background:var(--card)}
+.stamp.y{left:22px;color:var(--ok);transform:rotate(-12deg)}.stamp.n{right:22px;color:var(--no);transform:rotate(12deg)}
+.say{position:absolute;top:12px;right:12px;width:44px;height:44px;border-radius:50%;border:0;background:var(--blue2);color:var(--blue);display:grid;place-items:center}
+.acts{display:grid;grid-template-columns:minmax(0,1fr) 58px minmax(0,1fr);gap:10px}
+.acts .no{background:var(--no)}.acts .yes{background:var(--ok)}
+.q{font-size:clamp(28px,8vw,38px);font-weight:800;line-height:1.15;margin:6px 0 18px;overflow-wrap:anywhere;display:flex;align-items:center;gap:10px}
+.q .say{position:static;flex:none}
+.tag{font-size:14px;color:var(--mut);margin-top:16px}
+.opts{display:grid;gap:10px}
+.opt{display:flex;align-items:center;gap:10px;min-height:56px;text-align:left;padding:12px 16px;border-radius:14px;border:2px solid var(--line);background:var(--card);font-size:17px;width:100%}
+.opt input{width:20px;height:20px;accent-color:var(--blue);flex:none}
+.good{border-color:var(--ok)!important;background:color-mix(in srgb,var(--ok) 14%,var(--card))!important}
+.bad{border-color:var(--no)!important;background:color-mix(in srgb,var(--no) 14%,var(--card))!important}
+input.t,textarea{width:100%;font-size:17px;padding:12px 14px;border-radius:14px;border:2px solid var(--line);background:var(--card)}
+textarea{min-height:190px;resize:vertical;line-height:1.5}
+.fb{margin-top:14px;padding:14px 16px;border-radius:14px;border:2px solid}
+.fb b{display:block}
+.tq{padding:18px 0;border-bottom:1px solid var(--line)}
+.tq .q{font-size:24px;margin:4px 0 12px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.tile{min-height:86px;border-radius:14px;border:2px solid var(--line);background:var(--card);padding:8px;font-size:15px;line-height:1.25;overflow-wrap:anywhere}
+.tile.sel{border-color:var(--blue);background:var(--blue2)}.tile.gone{visibility:hidden}.tile.err{animation:sh .3s}
+@keyframes sh{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.timer{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums}
+.wrow{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.wrow .tx{flex:1}.wrow .wd{font-weight:700}.wrow .say{position:static;flex:none}
+.lv{display:flex;gap:4px;flex:none;align-items:center}.lv i{width:9px;height:9px;border-radius:50%}.lv i.g{background:var(--ok)}.lv i.r{background:var(--no)}
+@keyframes up{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.in{animation:up .4s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*70ms)}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.05)}100%{transform:scale(1)}}
+.hit{animation:pop .4s ease}.opt.bad,.t.bad,.fb.bad{animation:sh .35s}
+.streak{margin-left:auto;display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:99px;background:color-mix(in srgb,var(--ok) 18%,var(--card));color:var(--ok);font-weight:700;font-size:15px}
+.streak.hit{animation:pop .4s ease}
+.spark{position:fixed;width:9px;height:9px;border-radius:2px;pointer-events:none;z-index:50;animation:fly .75s cubic-bezier(.1,.7,.3,1) forwards}
+@keyframes fly{to{transform:translate(var(--x),var(--y)) rotate(260deg);opacity:0}}
+.mode.all{border:2px solid var(--blue)}
+label.f{display:block;font-weight:600;margin:16px 0 6px}
+</style>
+
+<main id="app"><p class="mut">Загрузка…</p></main>
+
+<script>
+{
+const TRIAL={id:'trial',name:'Пробный набор',builtin:true,cards:[
+{id:'achieve',w:'achieve',t:'достигать',ex:'She worked hard to achieve her goals.'},
+{id:'require',w:'require',t:'требовать',ex:'This job requires good English.'},
+{id:'improve',w:'improve',t:'улучшать',ex:'I want to improve my speaking skills.'},
+{id:'consider',w:'consider',t:'рассматривать, учитывать',ex:'We should consider all the options.'},
+{id:'provide',w:'provide',t:'предоставлять, обеспечивать',ex:'The school provides free textbooks.'},
+{id:'reduce',w:'reduce',t:'сокращать, уменьшать',ex:'We need to reduce plastic waste.'},
+{id:'increase',w:'increase',t:'увеличивать(ся)',ex:'Prices increased by 10% last year.'},
+{id:'develop',w:'develop',t:'развивать',ex:'Reading helps you develop your vocabulary.'},
+{id:'approach',w:'approach',t:'подход',ex:"Let's try a different approach."},
+{id:'benefit',w:'benefit',t:'польза, выгода',ex:'Regular exercise has many benefits.'}]};
+const INT=[0,1,3,7,14,30];
+const app=document.getElementById('app');
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get(k){try{return JSON.parse(localStorage.getItem('fc_'+k))}catch(e){return null}},set(k,v){try{localStorage.setItem('fc_'+k,JSON.stringify(v))}catch(e){}}};
+const today=()=>{const n=new Date();return Math.round((new Date(n.getFullYear(),n.getMonth(),n.getDate())-new Date(2000,0,1))/864e5)};
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const canSpeak='speechSynthesis' in window;
+const SAY='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
+const sayBtn=t=>canSpeak?`<button class="say" data-act="say" data-say="${esc(t)}" aria-label="Произнести">${SAY}</button>`:'';
+function speak(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=.9;speechSynthesis.speak(u)}catch(e){}}
+
+/* прогресс: P[ключ слова] = {b: коробка, d: день повтора, s: показов, e: ошибок, h: история "0"/"1"} */
+let custom=LS.get('decks')||[],P=LS.get('p2'),cur=LS.get('cur')||'trial',dir=LS.get('dir')||'en';
+function migrate(old){for(const d in old)for(const id in old[d]){const k=d+'|'+id;if(!P[k])P[k]={...old[d][id]}}}
+if(!P){P={};const old=LS.get('prog');if(old)migrate(old);LS.set('p2',P)}
+let V='decks',S=null,L=null,T=null,M=null,listQ='',confirmKey='',DK=null;
+const withK=d=>({...d,cards:d.cards.map(c=>({...c,k:d.id+'|'+c.id}))});
+const decks=()=>DK||(DK=[TRIAL,...custom].map(withK));
+const ALL=()=>({id:'all',name:'Все слова',all:true,cards:decks().flatMap(d=>d.cards)});
+const deck=()=>cur==='all'?ALL():(decks().find(d=>d.id===cur)||decks()[0]);
+const isNew=r=>!r||r.b===undefined;
+function note(k,ok,sched){const r={...(P[k]||{})};r.h=((r.h||'')+(ok?'1':'0')).slice(-12);if(!ok)r.e=(r.e||0)+1;if(sched){r.s=(r.s||0)+1;if(ok){r.b=Math.min((r.b||0)+1,5);r.d=today()+INT[r.b]}else{r.b=0;r.d=today()+1}}P[k]=r;save('p2')}
+function unnote(k){const r={...(P[k]||{})};if(r.h&&r.h.endsWith('0')){r.h=r.h.slice(0,-1)+'1';r.e=Math.max(0,(r.e||1)-1)}P[k]=r;save('p2')}
+function markLearned(k){const r={...(P[k]||{})};if(isNew(r)||r.b<1){r.b=1;r.d=today()+1;r.s=(r.s||0)+1;P[k]=r;save('p2')}}
+const errScore=r=>r&&r.h?(r.h.slice(-6).match(/0/g)||[]).length:0;
+function errAll(d){return d.cards.filter(c=>errScore(P[c.k])>0).sort((a,b)=>errScore(P[b.k])-errScore(P[a.k])||(P[b.k].e||0)-(P[a.k].e||0))}
+function stats(d){const t=today(),s={new:0,learning:0,learned:0,due:0};for(const c of d.cards){const r=P[c.k];if(isNew(r)){s.new++;continue}if(r.d<=t)s.due++;r.b>=4?s.learned++:s.learning++}return s}
+const qa=(c,dd)=>dd==='en'?{q:c.w,a:c.t}:{q:c.t,a:c.w};
+const pickDir=()=>dir==='mix'?(Math.random()<.5?'en':'ru'):dir;
+function options(c,dd){const a=qa(c,dd).a,seen=new Set([a]),o=[a];for(const x of shuffle(deck().cards.filter(x=>x.k!==c.k))){const v=qa(x,dd).a;if(!seen.has(v)){seen.add(v);o.push(v)}if(o.length===4)break}return shuffle(o)}
+const norm=s=>String(s).toLowerCase().replace(/ё/g,'е').replace(/[^a-zа-я0-9\- ]/g,' ').replace(/\s+/g,' ').trim();
+function variants(a){const v=new Set([norm(a.replace(/\(.*?\)/g,'')),norm(a.replace(/[()]/g,''))]);for(const p of a.split(/[,;\/]/)){v.add(norm(p.replace(/\(.*?\)/g,'')));v.add(norm(p.replace(/[()]/g,'')))}v.delete('');return[...v]}
+function lev(a,b){const m=[];for(let i=0;i<=a.length;i++){m[i]=[i];for(let j=1;j<=b.length;j++)m[i][j]=i?Math.min(m[i-1][j]+1,m[i][j-1]+1,m[i-1][j-1]+(a[i-1]===b[j-1]?0:1)):j}return m[a.length][b.length]}
+function check(inp,ans){const n=norm(inp);if(!n)return{ok:false};const vs=variants(ans);if(vs.includes(n))return{ok:true};if(vs.some(v=>v.length>3&&lev(n,v)===1))return{ok:true,typo:true};return{ok:false}}
+function parse(txt){return txt.split('\n').map(l=>l.replace(/^\s*\d+[.)]\s*/,'').trim()).filter(Boolean).map(l=>{const m=l.split(/\t|\s+[—–-]\s+|\s*[—–]\s*|\s*;\s*|\s*=\s*/);if(m.length<2)return null;const w=m[0].trim(),t=m.slice(1).filter(Boolean).join(', ').trim();return w&&t?{w,t}:null}).filter(Boolean).map((c,i)=>({id:'c'+i,...c}))}
+function burst(el,n){if(!el||matchMedia('(prefers-reduced-motion: reduce)').matches)return;const r=el.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,cols=['var(--ok)','var(--blue)','var(--no)','#f5c518'];for(let i=0;i<(n||16);i++){const s=document.createElement('i');s.className='spark';const a=Math.random()*Math.PI*2,dd=60+Math.random()*90;s.style.left=cx+'px';s.style.top=cy+'px';s.style.background=cols[i%4];s.style.setProperty('--x',Math.cos(a)*dd+'px');s.style.setProperty('--y',Math.sin(a)*dd-30+'px');document.body.appendChild(s);setTimeout(()=>s.remove(),800)}}
+
+function save(k){if(k==='p2')LS.set('p2',P);if(k==='decks'){LS.set('decks',custom);DK=null}}
+
+const ICON={
+cards:'<svg viewBox="0 0 40 40"><rect x="7" y="8" width="20" height="26" rx="4" fill="var(--blue2)" transform="rotate(-10 17 21)"/><rect x="13" y="6" width="20" height="26" rx="4" fill="var(--card)" stroke="var(--blue)" stroke-width="2.2"/><path d="M19 19h8" stroke="var(--blue)" stroke-width="2.2" stroke-linecap="round"/></svg>',
+all:'<svg viewBox="0 0 40 40"><rect x="4" y="10" width="18" height="24" rx="4" fill="var(--blue2)" transform="rotate(-14 13 22)"/><rect x="11" y="7" width="18" height="24" rx="4" fill="var(--blue2)" stroke="var(--blue)" stroke-width="2"/><rect x="18" y="6" width="18" height="24" rx="4" fill="var(--blue)" transform="rotate(10 27 18)"/></svg>',
+errors:'<svg viewBox="0 0 40 40" fill="none" stroke="var(--no)" stroke-width="2.4" stroke-linecap="round"><circle cx="20" cy="20" r="14" fill="color-mix(in srgb,var(--no) 15%,var(--card))"/><path d="M15 15l10 10M25 15L15 25"/></svg>',
+learn:'<svg viewBox="0 0 40 40" fill="none" stroke="var(--blue)" stroke-width="2.2"><circle cx="20" cy="20" r="14" fill="var(--blue2)"/><circle cx="20" cy="20" r="8"/><circle cx="20" cy="20" r="2.5" fill="var(--blue)"/></svg>',
+test:'<svg viewBox="0 0 40 40" fill="none" stroke="var(--blue)" stroke-width="2.2" stroke-linecap="round"><rect x="8" y="6" width="24" height="28" rx="4" fill="var(--blue2)"/><path d="M13 14l2 2 4-4M13 24l2 2 4-4M23 15h4M23 25h4"/></svg>',
+match:'<svg viewBox="0 0 40 40" fill="var(--blue2)" stroke="var(--blue)" stroke-width="2.2"><rect x="6" y="6" width="12" height="12" rx="3"/><rect x="22" y="6" width="12" height="12" rx="3" fill="var(--blue)"/><rect x="6" y="22" width="12" height="12" rx="3" fill="var(--blue)"/><rect x="22" y="22" width="12" height="12" rx="3"/></svg>',
+list:'<svg viewBox="0 0 40 40" fill="none" stroke="var(--blue)" stroke-width="2.4" stroke-linecap="round"><rect x="6" y="6" width="28" height="28" rx="6" fill="var(--blue2)" stroke="none"/><path d="M13 14h14M13 20h14M13 26h9"/></svg>'};
+const hist=k=>{const h=((P[k]||{}).h||'').slice(-8);return h?`<div class="lv">${[...h].map(x=>`<i class="${x==='1'?'g':'r'}"></i>`).join('')}</div>`:''};
+
+function deckBtn(x){const s=stats(x),n=s.due+s.new,c=x.cards.length||1;return`<button class="mode ${x.all?'all':''}" data-deck="${esc(x.id)}">${x.all?ICON.all:ICON.cards}<div style="flex:1"><b>${esc(x.name)}</b><span>${x.cards.length} слов · выучено ${s.learned}</span><div class="bar" style="margin-top:8px"><i style="width:${s.learned/c*100}%;background:var(--ok)"></i><i style="width:${s.learning/c*100}%;background:var(--blue)"></i></div></div>${n?`<em>${n}</em>`:''}</button>`}
+function decksV(){app.innerHTML=`<h2>Наборы</h2><div class="modes" style="margin-top:14px">${decks().length>1?deckBtn(ALL()):''}${decks().map(deckBtn).join('')}<button class="mode" data-go="add" style="justify-content:center;color:var(--blue);font-weight:600">+ Новый набор</button></div><div class="foot"><button class="link" data-go="backup">Резервная копия</button></div>`}
+function backup(){app.innerHTML=`<div class="bk"><button class="link" data-go="decks">‹ Наборы</button></div><h2>Резервная копия</h2>
+ <div class="row2"><button class="btn" data-act="dl">Скачать файл</button><button class="btn ghost" data-act="cp">Скопировать</button></div>
+ <label class="f" for="bf">Восстановить из файла</label><input class="t" id="bf" type="file" accept=".json,application/json,text/plain">
+ <label class="f" for="bt">Или вставить текст копии</label><textarea id="bt" style="min-height:120px"></textarea>
+ <p class="mut" id="bm"></p><button class="btn wide ghost" data-act="restore">${confirmKey==='restore'?'Заменить текущий прогресс? Нажмите ещё раз':'Восстановить'}</button>`}
+const dump=()=>JSON.stringify({app:'cards',v:1,at:new Date().toString(),decks:custom,p:P});
+function restore(txt){try{const o=JSON.parse(txt);if(!o||o.app!=='cards'||typeof o.p!=='object'||!Array.isArray(o.decks))throw 0;custom=o.decks;P=o.p;save('decks');save('p2');return true}catch(e){return false}}
+
+function home(){
+ const d=deck(),s=stats(d),n=d.cards.length||1,now=s.due+s.new,ne=errAll(d).length;
+ app.innerHTML=`<div class="bk"><button class="link" data-go="decks">‹ Наборы</button></div>
+ <section class="panel"><div class="mut">Сегодня в карточках</div><div class="big" style="margin-bottom:14px">${now}</div>
+ <div class="bar"><i style="width:${s.learned/n*100}%;background:var(--ok)"></i><i style="width:${s.learning/n*100}%;background:var(--blue)"></i></div>
+ <div class="stats"><div><b>${s.new}</b><span>новые</span></div><div><b>${s.learning}</b><span>учу</span></div><div><b>${s.learned}</b><span>выучено</span></div><div><b>${d.cards.length}</b><span>всего</span></div></div></section>
+ <div class="seg" role="group" aria-label="Направление">${[['en','EN → RU'],['ru','RU → EN'],['mix','Вперемешку']].map(([k,l])=>`<button data-dir="${k}" class="${dir===k?'on':''}">${l}</button>`).join('')}</div>
+ <div class="modes">
+ <button class="mode" data-start="cards">${ICON.cards}<div><b>Карточки</b></div>${now?`<em>${now}</em>`:''}</button>
+ <button class="mode" data-start="errors">${ICON.errors}<div><b>Работа над ошибками</b></div>${ne?`<em>${ne}</em>`:''}</button>
+ <button class="mode" data-start="learn">${ICON.learn}<div><b>Заучивание</b></div></button>
+ <button class="mode" data-start="test">${ICON.test}<div><b>Тест</b></div></button>
+ <button class="mode" data-start="match">${ICON.match}<div><b>Подбор пар</b></div></button>
+ <button class="mode" data-go="list">${ICON.list}<div><b>Список слов</b></div></button></div>
+ <div class="foot"><button class="link" data-act="reset">${confirmKey==='reset'?'Точно сбросить? Нажмите ещё раз':'Сбросить прогресс'}</button></div>`}
+
+function startCards(mode){const d=deck(),t=today();let q;
+ if(mode==='errors'){q=errAll(d).slice(0,15)}else if(mode==='practice'){q=d.cards.slice()}else{q=d.cards.filter(c=>{const r=P[c.k];return isNew(r)||r.d<=t})}
+ S={q:shuffle(q),i:0,ok:0,hard:[],mode,dirs:[],lock:0};go('cards')}
+function cards(){
+ const back=`<div class="bk"><button class="link" data-go="home">‹ Назад</button></div>`;
+ if(!S.q.length){const ne=errAll(deck()).length;app.innerHTML=back+`<h2>${S.mode==='errors'?'Ошибок нет':'На сегодня всё'}</h2><div class="row2">${S.mode!=='practice'?'<button class="btn" data-start="practice">Все слова</button>':''}${S.mode!=='errors'&&ne?'<button class="btn ghost" data-start="errors">Работа над ошибками</button>':''}<button class="btn ghost" data-go="home">К режимам</button></div>`;return}
+ if(S.i>=S.q.length){app.innerHTML=back+`<h2>Готово</h2><p>Знаю: <b>${S.ok} из ${S.q.length}</b></p>${S.hard.length?`<p class="mut">Трудные слова</p>${S.hard.map(c=>`<div class="wrow"><div class="tx"><div class="wd">${esc(c.w)}</div><div class="mut">${esc(c.t)}</div></div>${hist(c.k)}</div>`).join('')}`:''}<div class="row2">${S.hard.length?'<button class="btn" data-start="errors">Повторить ошибки</button>':''}<button class="btn ghost" data-go="home">К режимам</button></div>`;if(S.ok===S.q.length)setTimeout(()=>burst($('h2'),28),50);return}
+ const c=S.q[S.i],dd=S.dirs[S.i]||(S.dirs[S.i]=pickDir()),f=qa(c,dd);
+ app.innerHTML=`<div class="bk"><button class="link" data-go="home">‹ Назад</button><span class="ct">${S.mode==='errors'?'Ошибки · ':''}${S.i+1} / ${S.q.length}</span></div>
+ <div class="bar"><i style="width:${S.i/S.q.length*100}%;background:${S.mode==='errors'?'var(--no)':'var(--blue)'}"></i></div>
+ <div class="stage"><div class="under"></div><div class="fc" id="fc"><div class="stamp y">ЗНАЮ</div><div class="stamp n">НЕ ЗНАЮ</div><div class="fi">
+ <div class="face">${dd==='en'?sayBtn(c.w):''}<div class="w">${esc(f.q)}</div></div>
+ <div class="face back">${sayBtn(c.w)}<div class="w">${esc(f.a)}</div>${c.ex?`<div class="ex">${esc(c.ex)}</div>`:''}</div></div></div></div>
+ <div class="acts"><button class="btn no" data-act="no">Не знаю</button><button class="btn ghost" data-act="flip" aria-label="Перевернуть">↺</button><button class="btn yes" data-act="yes">Знаю</button></div>`;
+ swipe($('#fc'))}
+function swipe(el){let d=null;const st=el.querySelectorAll('.stamp');
+ el.addEventListener('pointerdown',e=>{if(e.target.closest('.say'))return;d={x:e.clientX,dx:0,mv:false};el.setPointerCapture(e.pointerId);el.style.transition='none'});
+ el.addEventListener('pointermove',e=>{if(!d)return;d.dx=e.clientX-d.x;if(Math.abs(d.dx)>6)d.mv=true;el.style.transform=`translateX(${d.dx}px) rotate(${d.dx/18}deg)`;st[0].style.opacity=Math.max(0,Math.min(1,d.dx/90));st[1].style.opacity=Math.max(0,Math.min(1,-d.dx/90))});
+ const up=()=>{if(!d)return;const{dx,mv}=d;d=null;el.style.transition='';if(dx>90)decide(true);else if(dx<-90)decide(false);else{el.style.transform='';st[0].style.opacity=st[1].style.opacity=0;if(!mv)el.classList.toggle('fl')}};
+ el.addEventListener('pointerup',up);el.addEventListener('pointercancel',()=>{if(d){d.mv=true;d.dx=0;up()}})}
+function decide(ok){if(!S||S.lock||S.i>=S.q.length)return;S.lock=1;const el=$('#fc'),c=S.q[S.i];
+ if(el){el.style.transition='transform .28s ease-in';el.style.transform=`translateX(${ok?140:-140}vw) rotate(${ok?22:-22}deg)`;el.querySelectorAll('.stamp')[ok?0:1].style.opacity=1}
+ note(c.k,ok,S.mode==='cards');if(ok)S.ok++;else S.hard.push(c);
+ setTimeout(()=>{S.i++;S.lock=0;if(V==='cards')render()},270)}
+
+function startLearn(){L={items:shuffle(deck().cards.slice()).map(c=>({c,st:0})),last:null,q:null,tmr:0,streak:0,best:0,bump:false};nextLearn();go('learn')}
+function nextLearn(){const p=L.items.filter(i=>i.st<2);if(!p.length){L.q=null;return}let pool=p.slice(0,7);if(pool.length>1)pool=pool.filter(i=>i!==L.last);const it=pool[Math.floor(Math.random()*pool.length)],dd=pickDir();L.q={it,dd,type:it.st===0?'mc':'write',prev:it.st,ans:null};if(L.q.type==='mc')L.q.opts=options(it.c,dd);L.last=it}
+function learn(){
+ const n=L.items.length,done=L.items.filter(i=>i.st>=2).length,half=L.items.filter(i=>i.st===1).length;
+ const head=`<div class="bk"><button class="link" data-go="home">‹ Назад</button>${L.streak>1?`<span class="streak ${L.bump?'hit':''}">Серия ${L.streak}</span>`:''}<span class="ct" ${L.streak>1?'style="margin-left:8px"':''}>${done} / ${n}</span></div><div class="bar"><i style="width:${done/n*100}%;background:var(--ok)"></i><i style="width:${half/n*100}%;background:var(--blue)"></i></div>`;
+ L.bump=false;
+ if(!L.q){app.innerHTML=head+`<h2 class="in" style="margin-top:28px">Готово!</h2><p class="in" style="--i:1">Лучшая серия: <b>${L.best}</b></p><div class="row2 in" style="--i:2"><button class="btn" data-start="learn">Пройти заново</button><button class="btn ghost" data-go="home">К режимам</button></div>`;setTimeout(()=>{burst($('h2'),36);setTimeout(()=>burst($('h2'),24),250)},60);return}
+ const{it,dd,type,ans}=L.q,f=qa(it.c,dd),an=ans?'':'in';
+ let body='';
+ if(type==='mc')body=`<div class="opts">${L.q.opts.map((o,i)=>`<button class="opt ${an} ${ans?(o===f.a?'good'+(ans.ok?' hit':''):(ans.pick===i?'bad':'')):''}" style="--i:${i+2}" data-opt="${i}" ${ans?'disabled':''}>${esc(o)}</button>`).join('')}</div>${ans&&!ans.ok?`<div class="fb bad"><b>Не совсем.</b>Правильно: ${esc(f.a)}</div>`:''}`;
+ else body=`<form id="wf" class="${an}" style="--i:2"><input class="t ${ans?(ans.ok?'good hit':'bad'):''}" id="wi" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${dd==='en'?'Перевод на русский':'Слово на английском'}" value="${esc(ans?ans.typed:'')}" ${ans?'disabled':''}>${ans?'':`<div class="row2"><button class="btn">Проверить</button><button type="button" class="btn ghost" data-act="idk">Не знаю</button></div>`}</form>
+ ${ans?(ans.ok?`<div class="fb good"><b>${ans.typo?'Засчитано, но есть опечатка.':'Верно!'}</b>${ans.typo?'Правильно: '+esc(f.a):''}</div>`:`<div class="fb bad"><b>${ans.typed?'Не совсем.':'Запомните:'}</b>Правильно: ${esc(f.a)}${ans.typed?`<br><button class="link" data-act="override">Я ответил верно</button>`:''}</div>`):''}`;
+ app.innerHTML=head+`<div class="tag ${an}">${type==='mc'?'Выберите':'Напишите'} ${dd==='en'?'перевод':'слово на английском'}</div><div class="q ${an}" style="--i:1">${esc(f.q)}${dd==='en'?sayBtn(it.c.w):''}</div>${body}${ans&&(!ans.ok||ans.typo)?`<div class="row2"><button class="btn" data-act="next">Дальше</button></div>`:''}`;
+ if(ans&&ans.ok)burst($('.opt.good,#wi'),ans.typo?8:16);
+ if(type==='write'&&!ans){const i=$('#wi');if(i)i.focus()}}
+function answerLearn(ok,extra){const q=L.q;if(!q||q.ans)return;q.ans={ok,...extra};note(q.it.c.k,ok,false);
+ if(ok){q.it.st++;if(q.it.st>=2)markLearned(q.it.c.k);L.streak++;L.best=Math.max(L.best,L.streak);L.bump=true}else{q.it.st=0;L.streak=0}
+ render();if(ok&&!extra.typo)L.tmr=setTimeout(()=>{if(V==='learn'){nextLearn();render()}},900)}
+
+function startTest(){const d=deck(),cs=shuffle(d.cards.slice()).slice(0,Math.min(d.all?20:10,d.cards.length));
+ T={qs:cs.map((c,i)=>{const dd=pickDir(),type=['mc','write','tf'][i%3],o={c,dd,type};if(type==='mc')o.opts=options(c,dd);if(type==='tf'){const ot=d.cards.filter(x=>x.k!==c.k&&qa(x,dd).a!==qa(c,dd).a);o.truth=Math.random()<.5||!ot.length;o.shown=o.truth?qa(c,dd).a:qa(ot[Math.floor(Math.random()*ot.length)],dd).a}return o}),ans:[],res:null};shuffle(T.qs);go('test')}
+function test(){
+ const R=T.res,sc=R?R.filter(Boolean).length:0;
+ app.innerHTML=`<div class="bk"><button class="link" data-go="home">‹ Назад</button></div>
+ ${R?`<section class="panel"><div class="mut">Результат</div><div class="big">${sc} / ${T.qs.length}</div><div class="row2"><button class="btn" data-start="test">Новый тест</button><button class="btn ghost" data-go="home">К режимам</button></div></section>`:''}
+ <form id="tf">${T.qs.map((q,i)=>{const f=qa(q.c,q.dd),a=T.ans[i],r=R?R[i]:null,dis=R?'disabled':'';let b='';
+ if(q.type==='mc')b=`<div class="opts">${q.opts.map((o,j)=>`<label class="opt ${R?(o===f.a?'good':(a===String(j)?'bad':'')):''}"><input type="radio" name="q${i}" value="${j}" ${a===String(j)?'checked':''} ${dis}>${esc(o)}</label>`).join('')}</div>`;
+ else if(q.type==='tf')b=`<p style="margin:0 0 10px">«${esc(f.q)}» — это «${esc(q.shown)}»?</p><div class="opts">${[['1','Верно'],['0','Неверно']].map(([v,l])=>`<label class="opt ${R?(v===(q.truth?'1':'0')?'good':(a===v?'bad':'')):''}"><input type="radio" name="q${i}" value="${v}" ${a===v?'checked':''} ${dis}>${l}</label>`).join('')}</div>`;
+ else b=`<input class="t ${R?(r?'good':'bad'):''}" name="q${i}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(a||'')}" placeholder="Ваш ответ" ${dis}>${R&&!r?`<p class="mut">Правильно: ${esc(f.a)}</p>`:''}`;
+ return`<div class="tq"><div class="tag">${i+1}.${R?(r?' Верно':' Ошибка'):''}</div>${q.type==='tf'?'':`<div class="q">${esc(f.q)}</div>`}${b}</div>`}).join('')}
+ ${R?'':'<div class="row2"><button class="btn">Проверить ответы</button></div>'}</form>`}
+function gradeTest(){const fd=new FormData($('#tf'));T.ans=T.qs.map((q,i)=>fd.get('q'+i)??'');T.res=T.qs.map((q,i)=>{const f=qa(q.c,q.dd),a=T.ans[i];if(q.type==='mc')return a!==''&&q.opts[+a]===f.a;if(q.type==='tf')return a===(q.truth?'1':'0');return check(a,f.a).ok});T.qs.forEach((q,i)=>note(q.c.k,T.res[i],false));render();window.scrollTo({top:0,behavior:'smooth'})}
+
+function startMatch(){const cs=shuffle(deck().cards.slice()).slice(0,Math.min(6,deck().cards.length));M={tiles:shuffle(cs.flatMap(c=>[{k:c.k,t:c.w,s:'w'},{k:c.k,t:c.t,s:'t'}])),sel:null,gone:new Set(),err:[],start:Date.now(),pen:0,end:null,iv:0};go('match');M.iv=setInterval(()=>{const e=$('#tm');if(e)e.textContent=fmt()},100)}
+const fmt=()=>(((M.end||Date.now())-M.start+M.pen)/1000).toFixed(1)+' с';
+function match(){const best=LS.get('best_'+cur);
+ if(M.end){app.innerHTML=`<div class="bk"><button class="link" data-go="home">‹ Назад</button></div><h2>Все пары найдены</h2><div class="timer">${fmt()}</div><p class="mut">Рекорд: ${best?best.toFixed(1)+' с':'—'}</p><div class="row2"><button class="btn" data-start="match">Ещё раз</button><button class="btn ghost" data-go="home">К режимам</button></div>`;return}
+ app.innerHTML=`<div class="bk"><button class="link" data-go="home">‹ Назад</button></div><div class="timer" id="tm">${fmt()}</div><div class="grid">${M.tiles.map((x,i)=>`<button class="tile ${M.gone.has(i)?'gone':''} ${M.sel===i?'sel':''} ${M.err.includes(i)?'err bad':''}" data-tile="${i}">${esc(x.t)}</button>`).join('')}</div>`}
+function tapTile(i){if(M.gone.has(i)||M.end)return;if(M.sel===null||M.sel===i){M.sel=M.sel===i?null:i;M.err=[];render();return}
+ const a=M.tiles[M.sel],b=M.tiles[i];
+ if(a.k===b.k&&a.s!==b.s){M.gone.add(M.sel);M.gone.add(i);M.sel=null;M.err=[];if(M.gone.size===M.tiles.length){M.end=Date.now();clearInterval(M.iv);const t=(M.end-M.start+M.pen)/1000,bs=LS.get('best_'+cur);if(!bs||t<bs)LS.set('best_'+cur,t)}}
+ else{M.pen+=1000;M.err=[M.sel,i];M.sel=null}render()}
+
+function list(){const d=deck();app.innerHTML=`<div class="bk"><button class="link" data-go="home">‹ Назад</button><span class="ct">${d.cards.length} слов</span></div><h2>${esc(d.name)}</h2><input class="t" id="ls" type="search" placeholder="Поиск" value="${esc(listQ)}" style="margin:8px 0 6px"><div id="rows"></div>`;rows()}
+function rows(){const d=deck(),q=norm(listQ),r=d.cards.filter(c=>!q||norm(c.w+' '+c.t).includes(q));$('#rows').innerHTML=r.length?r.map(c=>`<div class="wrow">${sayBtn(c.w)}<div class="tx"><div class="wd">${esc(c.w)}</div><div>${esc(c.t)}</div>${c.ex?`<div class="mut"><i>${esc(c.ex)}</i></div>`:''}</div>${hist(c.k)}</div>`).join(''):'<p class="mut">Ничего не найдено</p>'}
+
+function add(){app.innerHTML=`<div class="bk"><button class="link" data-go="decks">‹ Наборы</button></div><h2>Новый набор</h2>
+ <label class="f" for="an">Название</label><input class="t" id="an" placeholder="Например, Модуль 2" autocomplete="off">
+ <label class="f" for="at">Слова</label><textarea id="at" placeholder="achieve — достигать&#10;require — требовать&#10;improve — улучшать"></textarea>
+ <p class="mut" id="ap"></p><button class="btn wide" data-act="create">Создать набор</button>
+ <h2 style="font-size:24px;margin-top:30px">Ваши наборы</h2>${decks().map(x=>`<div class="wrow"><div class="tx"><div class="wd">${esc(x.name)}</div><div class="mut">${x.cards.length} слов</div></div><button class="link" data-act="copy" data-id="${esc(x.id)}">Копировать для Anki</button>${x.builtin?'':`<button class="link" style="color:var(--no)" data-act="del" data-id="${esc(x.id)}">${confirmKey==='del'+x.id?'Точно удалить?':'Удалить'}</button>`}</div>`).join('')}`}
+
+function render(){$('#sub').textContent=['decks','add','backup'].includes(V)?'Английские слова':deck().name;({decks:decksV,home,cards,learn,test,match,list,add,backup})[V]()}
+function go(v){if(L)clearTimeout(L.tmr);if(M&&v!=='match')clearInterval(M.iv);V=v;confirmKey='';render();window.scrollTo(0,0)}
+
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const ds=b.dataset;
+ if(ds.go)return go(ds.go);
+ if(ds.deck){cur=ds.deck;LS.set('cur',cur);return go('home')}
+ if(ds.dir){dir=ds.dir;LS.set('dir',dir);return render()}
+ if(ds.start)return({cards:()=>startCards('cards'),practice:()=>startCards('practice'),errors:()=>startCards('errors'),learn:startLearn,test:startTest,match:startMatch})[ds.start]();
+ if(ds.opt!==undefined&&L&&L.q&&!L.q.ans){const i=+ds.opt,f=qa(L.q.it.c,L.q.dd);return answerLearn(L.q.opts[i]===f.a,{pick:i})}
+ if(ds.tile!==undefined)return tapTile(+ds.tile);
+ const a=ds.act;if(!a)return;
+ if(a==='say')return speak(ds.say);
+ if(a==='yes'||a==='no')return decide(a==='yes');
+ if(a==='flip'){const el=$('#fc');if(el)el.classList.toggle('fl');return}
+ if(a==='next'){clearTimeout(L.tmr);nextLearn();return render()}
+ if(a==='idk')return answerLearn(false,{typed:''});
+ if(a==='override'){const q=L.q;unnote(q.it.c.k);q.it.st=q.prev+1;if(q.it.st>=2)markLearned(q.it.c.k);L.streak=1;nextLearn();return render()}
+ if(a==='reset'){if(confirmKey!=='reset'){confirmKey='reset';return render()}for(const c of deck().cards)delete P[c.k];save('p2');confirmKey='';return render()}
+ if(a==='create'){const cs=parse($('#at').value);if(!cs.length){$('#ap').textContent='Формат: слово — перевод';return}const id='d'+Date.now().toString(36);custom.push({id,name:$('#an').value.trim()||'Мой набор',cards:cs});save('decks');cur=id;LS.set('cur',cur);return go('home')}
+ if(a==='del'){if(confirmKey!=='del'+ds.id){confirmKey='del'+ds.id;return render()}custom=custom.filter(x=>x.id!==ds.id);for(const k of Object.keys(P))if(k.startsWith(ds.id+'|'))delete P[k];save('decks');save('p2');if(cur===ds.id){cur='trial';LS.set('cur',cur)}confirmKey='';return render()}
+ if(a==='dl'){try{const u=URL.createObjectURL(new Blob([dump()],{type:'application/json'})),l=document.createElement('a'),n=new Date();l.href=u;l.download=`cards-backup-${n.getFullYear()}-${n.getMonth()+1}-${n.getDate()}.json`;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);$('#bm').textContent='Файл сохранён'}catch(err){$('#bm').textContent='Не удалось скачать, нажмите «Скопировать»'}return}
+ if(a==='cp'){try{navigator.clipboard.writeText(dump()).then(()=>{$('#bm').textContent='Скопировано, сохраните в Заметках'},()=>{$('#bm').textContent='Не удалось скопировать'})}catch(err){$('#bm').textContent='Не удалось скопировать'}return}
+ if(a==='restore'){const t=$('#bt').value.trim()||RF;if(!t){$('#bm').textContent='Выберите файл или вставьте текст';return}if(confirmKey!=='restore'){confirmKey='restore';const v=$('#bt').value;render();$('#bt').value=v;return}confirmKey='';if(restore(t)){RF='';return go('decks')}render();$('#bm').textContent='Это не похоже на копию из этого приложения';return}
+ if(a==='copy'){const d=decks().find(x=>x.id===ds.id);if(!d)return;const txt=d.cards.map(c=>c.w+'\t'+c.t).join('\n');try{navigator.clipboard.writeText(txt).then(()=>{b.textContent='Скопировано'},()=>{b.textContent='Не удалось скопировать'})}catch(err){b.textContent='Не удалось скопировать'}}
+});
+document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='wf'&&L&&L.q&&!L.q.ans){const v=$('#wi').value,r=check(v,qa(L.q.it.c,L.q.dd).a);answerLearn(r.ok,{typed:v,typo:!!r.typo})}if(e.target.id==='tf'&&!T.res)gradeTest()});
+let RF='';document.addEventListener('change',e=>{if(e.target.id==='bf'&&e.target.files[0]){const r=new FileReader();r.onload=()=>{RF=String(r.result);$('#bm').textContent='Файл выбран, нажмите «Восстановить»'};r.readAsText(e.target.files[0])}});
+document.addEventListener('input',e=>{if(e.target.id==='ls'){listQ=e.target.value;rows()}if(e.target.id==='at'){const n=parse(e.target.value).length;$('#ap').textContent=n?'Слов: '+n:''}});
+document.addEventListener('keydown',e=>{if(V!=='cards'||e.target.closest('input,textarea'))return;if(e.key==='ArrowRight')decide(true);else if(e.key==='ArrowLeft')decide(false);else if(e.key===' '){e.preventDefault();const el=$('#fc');if(el)el.classList.toggle('fl')}});
+(()=>{try{const c=document.createElement('canvas');c.width=c.height=180;const x=c.getContext('2d'),u=4.5;x.fillStyle='#2d47d6';x.fillRect(0,0,180,180);const rr=(a,b,w,h,r)=>{x.beginPath();x.roundRect(a,b,w,h,r);x.fill()};x.save();x.translate(16*u,21*u);x.rotate(10*Math.PI/180);x.translate(-16*u,-21*u);x.fillStyle='rgba(255,255,255,.43)';rr(7*u,9*u,18*u,24*u,3.5*u);x.restore();x.fillStyle='#fff';rr(14*u,7*u,18*u,24*u,3.5*u);x.fillStyle='#2d47d6';rr(18*u,16.5*u,10*u,2.3*u,1.2*u);rr(18*u,21.5*u,7*u,2.3*u,1.2*u);const d=c.toDataURL('image/png');for(const r of['apple-touch-icon','icon']){const l=document.createElement('link');l.rel=r;l.href=d;document.head.appendChild(l)}}catch(e){}})();
+render();
+}
+</script>
+</body>
+</html>
