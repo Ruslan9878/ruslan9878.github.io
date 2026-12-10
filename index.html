@@ -153,7 +153,7 @@ function migrate(old){for(const d in old)for(const id in old[d]){const k=d+'|'+i
 if(!P){P={};const old=LS.get('prog');if(old)migrate(old);LS.set('p2',P)}
 let V='decks',S=null,L=null,T=null,M=null,listQ='',confirmKey='',DK=null;
 const withK=d=>({...d,cards:d.cards.map(c=>({...c,k:d.id+'|'+c.id}))});
-const decks=()=>DK||(DK=[TRIAL,...custom].map(withK));
+const decks=()=>DK||(DK=[TRIAL,...custom].filter(d=>!(P.__hide||[]).includes(d.id)).map(withK));
 const ALL=()=>({id:'all',name:'Все слова',all:true,cards:decks().flatMap(d=>d.cards)});
 const deck=()=>cur==='all'?ALL():(decks().find(d=>d.id===cur)||decks()[0]);
 const isNew=r=>!r||r.b===undefined;
@@ -209,7 +209,7 @@ function home(){
  <button class="mode" data-start="test">${ICON.test}<div><b>Тест</b></div></button>
  <button class="mode" data-start="match">${ICON.match}<div><b>Подбор пар</b></div></button>
  <button class="mode" data-go="list">${ICON.list}<div><b>Список слов</b></div></button></div>
- <div class="foot"><button class="link" data-act="reset">${confirmKey==='reset'?'Точно сбросить? Нажмите ещё раз':'Сбросить прогресс'}</button></div>`}
+ <div class="foot"><button class="link" data-act="reset">${confirmKey==='reset'?'Точно сбросить? Нажмите ещё раз':'Сбросить прогресс'}</button>${d.all?'':`<button class="link" style="color:var(--no)" data-act="del" data-id="${esc(d.id)}">${confirmKey==='del'+d.id?'Точно удалить набор?':'Удалить набор'}</button>`}</div>`}
 
 function startCards(mode){const d=deck(),t=today();let q;
  if(mode==='errors'){q=errAll(d).slice(0,15)}else if(mode==='practice'){q=d.cards.slice()}else{q=d.cards.filter(c=>{const r=P[c.k];return isNew(r)||r.d<=t})}
@@ -240,14 +240,14 @@ function startLearn(){L={items:shuffle(deck().cards.slice()).map(c=>({c,st:0})),
 function nextLearn(){const p=L.items.filter(i=>i.st<2);if(!p.length){L.q=null;return}let pool=p.slice(0,7);if(pool.length>1)pool=pool.filter(i=>i!==L.last);const it=pool[Math.floor(Math.random()*pool.length)],dd=pickDir();L.q={it,dd,type:it.st===0?'mc':'write',prev:it.st,ans:null};if(L.q.type==='mc')L.q.opts=options(it.c,dd);L.last=it}
 function learn(){
  const n=L.items.length,done=L.items.filter(i=>i.st>=2).length,half=L.items.filter(i=>i.st===1).length;
- const head=`<div class="bk"><button class="link" data-go="home">‹ Назад</button>${L.streak>1?`<span class="streak ${L.bump?'hit':''}">Серия ${L.streak}</span>`:''}<span class="ct" ${L.streak>1?'style="margin-left:8px"':''}>${done} / ${n}</span></div><div class="bar"><i style="width:${done/n*100}%;background:var(--ok)"></i><i style="width:${half/n*100}%;background:var(--blue)"></i></div>`;
+ const head=`<div class="bk"><button class="link" data-go="home">‹ Назад</button><span class="ct">${done} / ${n}</span></div><div class="bar"><i style="width:${done/n*100}%;background:var(--ok)"></i><i style="width:${half/n*100}%;background:var(--blue)"></i></div>`;
  L.bump=false;
- if(!L.q){app.innerHTML=head+`<h2 class="in" style="margin-top:28px">Готово!</h2><p class="in" style="--i:1">Лучшая серия: <b>${L.best}</b></p><div class="row2 in" style="--i:2"><button class="btn" data-start="learn">Пройти заново</button><button class="btn ghost" data-go="home">К режимам</button></div>`;setTimeout(()=>{burst($('h2'),36);setTimeout(()=>burst($('h2'),24),250)},60);return}
+ if(!L.q){app.innerHTML=head+`<h2 class="in" style="margin-top:28px">Готово!</h2><div class="row2 in" style="--i:2"><button class="btn" data-start="learn">Пройти заново</button><button class="btn ghost" data-go="home">К режимам</button></div>`;setTimeout(()=>{burst($('h2'),36);setTimeout(()=>burst($('h2'),24),250)},60);return}
  const{it,dd,type,ans}=L.q,f=qa(it.c,dd),an=ans?'':'in';
  let body='';
- if(type==='mc')body=`<div class="opts">${L.q.opts.map((o,i)=>`<button class="opt ${an} ${ans?(o===f.a?'good'+(ans.ok?' hit':''):(ans.pick===i?'bad':'')):''}" style="--i:${i+2}" data-opt="${i}" ${ans?'disabled':''}>${esc(o)}</button>`).join('')}</div>${ans&&!ans.ok?`<div class="fb bad"><b>Не совсем.</b>Правильно: ${esc(f.a)}</div>`:''}`;
+ if(type==='mc')body=`<div class="opts">${L.q.opts.map((o,i)=>`<button class="opt ${an} ${ans?(o===f.a?'good'+(ans.ok?' hit':''):(ans.pick===i?'bad':'')):''}" style="--i:${i+2}" data-opt="${i}" ${ans?'disabled':''}>${esc(o)}</button>`).join('')}</div>${ans&&!ans.ok?`<div class="fb bad">Правильно: ${esc(f.a)}</div>`:''}`;
  else body=`<form id="wf" class="${an}" style="--i:2"><input class="t ${ans?(ans.ok?'good hit':'bad'):''}" id="wi" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${dd==='en'?'Перевод на русский':'Слово на английском'}" value="${esc(ans?ans.typed:'')}" ${ans?'disabled':''}>${ans?'':`<div class="row2"><button class="btn">Проверить</button><button type="button" class="btn ghost" data-act="idk">Не знаю</button></div>`}</form>
- ${ans?(ans.ok?`<div class="fb good"><b>${ans.typo?'Засчитано, но есть опечатка.':'Верно!'}</b>${ans.typo?'Правильно: '+esc(f.a):''}</div>`:`<div class="fb bad"><b>${ans.typed?'Не совсем.':'Запомните:'}</b>Правильно: ${esc(f.a)}${ans.typed?`<br><button class="link" data-act="override">Я ответил верно</button>`:''}</div>`):''}`;
+ ${ans?(ans.ok?`<div class="fb good"><b>${ans.typo?'Засчитано, но есть опечатка.':'Верно!'}</b>${ans.typo?'Правильно: '+esc(f.a):''}</div>`:`<div class="fb bad">Правильно: ${esc(f.a)}${ans.typed?`<br><button class="link" data-act="override">Я ответил верно</button>`:''}</div>`):''}`;
  app.innerHTML=head+`<div class="tag ${an}">${type==='mc'?'Выберите':'Напишите'} ${dd==='en'?'перевод':'слово на английском'}</div><div class="q ${an}" style="--i:1">${esc(f.q)}${dd==='en'?sayBtn(it.c.w):''}</div>${body}${ans&&(!ans.ok||ans.typo)?`<div class="row2"><button class="btn" data-act="next">Дальше</button></div>`:''}`;
  if(ans&&ans.ok)burst($('.opt.good,#wi'),ans.typo?8:16);
  if(type==='write'&&!ans){const i=$('#wi');if(i)i.focus()}}
@@ -286,10 +286,10 @@ function add(){app.innerHTML=`<div class="bk"><button class="link" data-go="deck
  <label class="f" for="an">Название</label><input class="t" id="an" placeholder="Например, Модуль 2" autocomplete="off">
  <label class="f" for="at">Слова</label><textarea id="at" placeholder="achieve — достигать&#10;require — требовать&#10;improve — улучшать"></textarea>
  <p class="mut" id="ap"></p><button class="btn wide" data-act="create">Создать набор</button>
- <h2 style="font-size:24px;margin-top:30px">Ваши наборы</h2>${decks().map(x=>`<div class="wrow"><div class="tx"><div class="wd">${esc(x.name)}</div><div class="mut">${x.cards.length} слов</div></div><button class="link" data-act="copy" data-id="${esc(x.id)}">Копировать для Anki</button>${x.builtin?'':`<button class="link" style="color:var(--no)" data-act="del" data-id="${esc(x.id)}">${confirmKey==='del'+x.id?'Точно удалить?':'Удалить'}</button>`}</div>`).join('')}`}
+ <h2 style="font-size:24px;margin-top:30px">Ваши наборы</h2>${decks().map(x=>`<div class="wrow"><div class="tx"><div class="wd">${esc(x.name)}</div><div class="mut">${x.cards.length} слов</div></div><button class="link" data-act="copy" data-id="${esc(x.id)}">Копировать для Anki</button><button class="link" style="color:var(--no)" data-act="del" data-id="${esc(x.id)}">${confirmKey==='del'+x.id?'Точно удалить?':'Удалить'}</button></div>`).join('')}`}
 
 function render(){$('#sub').textContent=['decks','add','backup'].includes(V)?'Английские слова':deck().name;({decks:decksV,home,cards,learn,test,match,list,add,backup})[V]()}
-function go(v){if(L)clearTimeout(L.tmr);if(M&&v!=='match')clearInterval(M.iv);V=v;confirmKey='';render();window.scrollTo(0,0)}
+function go(v){if(v==='decks'||v==='home')LS.set('open',v);if(L)clearTimeout(L.tmr);if(M&&v!=='match')clearInterval(M.iv);V=v;confirmKey='';render();window.scrollTo(0,0)}
 
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const ds=b.dataset;
  if(ds.go)return go(ds.go);
@@ -307,7 +307,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||
  if(a==='override'){const q=L.q;unnote(q.it.c.k);q.it.st=q.prev+1;if(q.it.st>=2)markLearned(q.it.c.k);L.streak=1;nextLearn();return render()}
  if(a==='reset'){if(confirmKey!=='reset'){confirmKey='reset';return render()}for(const c of deck().cards)delete P[c.k];save('p2');confirmKey='';return render()}
  if(a==='create'){const cs=parse($('#at').value);if(!cs.length){$('#ap').textContent='Формат: слово — перевод';return}const id='d'+Date.now().toString(36);custom.push({id,name:$('#an').value.trim()||'Мой набор',cards:cs});save('decks');cur=id;LS.set('cur',cur);return go('home')}
- if(a==='del'){if(confirmKey!=='del'+ds.id){confirmKey='del'+ds.id;return render()}custom=custom.filter(x=>x.id!==ds.id);for(const k of Object.keys(P))if(k.startsWith(ds.id+'|'))delete P[k];save('decks');save('p2');if(cur===ds.id){cur='trial';LS.set('cur',cur)}confirmKey='';return render()}
+ if(a==='del'){if(confirmKey!=='del'+ds.id){confirmKey='del'+ds.id;return render()}custom=custom.filter(x=>x.id!==ds.id);for(const k of Object.keys(P))if(k.startsWith(ds.id+'|'))delete P[k];if(ds.id==='trial')P.__hide=[...(P.__hide||[]).filter(x=>x!=='trial'),'trial'];save('decks');save('p2');DK=null;if(cur===ds.id||cur==='all'){cur=(decks()[0]||{}).id||'trial';LS.set('cur',cur)}confirmKey='';if(V==='home')return go('decks');return render()}
  if(a==='dl'){try{const u=URL.createObjectURL(new Blob([dump()],{type:'application/json'})),l=document.createElement('a'),n=new Date();l.href=u;l.download=`cards-backup-${n.getFullYear()}-${n.getMonth()+1}-${n.getDate()}.json`;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);$('#bm').textContent='Файл сохранён'}catch(err){$('#bm').textContent='Не удалось скачать, нажмите «Скопировать»'}return}
  if(a==='cp'){try{navigator.clipboard.writeText(dump()).then(()=>{$('#bm').textContent='Скопировано, сохраните в Заметках'},()=>{$('#bm').textContent='Не удалось скопировать'})}catch(err){$('#bm').textContent='Не удалось скопировать'}return}
  if(a==='restore'){const t=$('#bt').value.trim()||RF;if(!t){$('#bm').textContent='Выберите файл или вставьте текст';return}if(confirmKey!=='restore'){confirmKey='restore';const v=$('#bt').value;render();$('#bt').value=v;return}confirmKey='';if(restore(t)){RF='';return go('decks')}render();$('#bm').textContent='Это не похоже на копию из этого приложения';return}
@@ -318,6 +318,7 @@ let RF='';document.addEventListener('change',e=>{if(e.target.id==='bf'&&e.target
 document.addEventListener('input',e=>{if(e.target.id==='ls'){listQ=e.target.value;rows()}if(e.target.id==='at'){const n=parse(e.target.value).length;$('#ap').textContent=n?'Слов: '+n:''}});
 document.addEventListener('keydown',e=>{if(V!=='cards'||e.target.closest('input,textarea'))return;if(e.key==='ArrowRight')decide(true);else if(e.key==='ArrowLeft')decide(false);else if(e.key===' '){e.preventDefault();const el=$('#fc');if(el)el.classList.toggle('fl')}});
 (()=>{try{const c=document.createElement('canvas');c.width=c.height=180;const x=c.getContext('2d'),u=4.5;x.fillStyle='#2d47d6';x.fillRect(0,0,180,180);const rr=(a,b,w,h,r)=>{x.beginPath();x.roundRect(a,b,w,h,r);x.fill()};x.save();x.translate(16*u,21*u);x.rotate(10*Math.PI/180);x.translate(-16*u,-21*u);x.fillStyle='rgba(255,255,255,.43)';rr(7*u,9*u,18*u,24*u,3.5*u);x.restore();x.fillStyle='#fff';rr(14*u,7*u,18*u,24*u,3.5*u);x.fillStyle='#2d47d6';rr(18*u,16.5*u,10*u,2.3*u,1.2*u);rr(18*u,21.5*u,7*u,2.3*u,1.2*u);const d=c.toDataURL('image/png');for(const r of['apple-touch-icon','icon']){const l=document.createElement('link');l.rel=r;l.href=d;document.head.appendChild(l)}}catch(e){}})();
+if(LS.get('open')==='home'&&(cur==='all'?decks().length>1:decks().some(d=>d.id===cur)))V='home';
 render();
 }
 </script>
